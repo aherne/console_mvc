@@ -1,4 +1,5 @@
 <?php
+
 namespace Test\Lucinda\ConsoleSTDOUT\Request;
 
 use Lucinda\ConsoleSTDOUT\Request\UserInfo;
@@ -25,7 +26,9 @@ class UserInfoTest
         $server = ["USER" => "tester"];
         $userInfo = new UserInfo("Linux", $server);
 
-        return (new Strings($userInfo->getName()))->assertEquals($this->getExpectedUserName($server));
+        return (new Strings(
+            $userInfo->getName()
+        ))->assertEquals($this->getExpectedUserName($server));
     }
 
     public function isSuper(): Result

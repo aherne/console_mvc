@@ -7,14 +7,22 @@ namespace Lucinda\ConsoleSTDOUT\Request;
  */
 class UserInfo
 {
+    /**
+     * Name identifying the selected entry
+     */
     private string $name;
+    /**
+     * Whether the current operating-system user has superuser privileges
+     */
     private bool $isSuper = false;
 
     /**
      * Detects info by operating system name
      *
-     * @param string              $operatingSystem
-     * @param array<string,mixed> $server
+     * @param string $operatingSystem Operating-system family used to interpret
+     * request metadata
+     * @param array<string, mixed> $server Server metadata or configuration
+     * supplied to this operation
      */
     public function __construct(string $operatingSystem, array $server)
     {
@@ -24,6 +32,9 @@ class UserInfo
 
     /**
      * Detects running user name
+     *
+     * @param array $server Server metadata or configuration supplied to this
+     * operation
      */
     private function setName(array $server): void
     {
@@ -39,7 +50,7 @@ class UserInfo
     /**
      * Gets name of user that runs API
      *
-     * @return string
+     * @return string Name identifying the selected entry
      */
     public function getName(): string
     {
@@ -49,11 +60,12 @@ class UserInfo
     /**
      * Checks if running user is root/superuser by operating system
      *
-     * @param string $operatingSystem
+     * @param string $operatingSystem Operating-system family used to interpret
+     * request metadata
      */
     private function setIsSuper(string $operatingSystem): void
     {
-        if (stripos($operatingSystem, "win")===0) {
+        if (stripos($operatingSystem, "win") === 0) {
             $result = (string) shell_exec("net session");
             if ($result && !str_contains($result, "Access is denied.")) {
                 $this->isSuper = true;
@@ -66,7 +78,8 @@ class UserInfo
     /**
      * Gets if running user is root/superuser
      *
-     * @return bool
+     * @return bool Whether the current operating-system user has superuser
+     * privileges
      */
     public function isSuper(): bool
     {

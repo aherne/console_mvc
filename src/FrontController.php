@@ -8,7 +8,7 @@ use Lucinda\MVC\EventScheduler;
 use Lucinda\MVC\EventType;
 use Lucinda\MVC\FacetRegistry;
 use Lucinda\MVC\ReflectionInjector;
-use Lucinda\MVC\TerminationException;
+use Lucinda\MVC\Exceptions\TerminationException;
 use Lucinda\ConsoleSTDOUT\Request\Validator as ValidatedRequest;
 use Lucinda\MVC\Controller\ViewAware;
 use Lucinda\MVC\EventListener\Faceted;
@@ -20,36 +20,52 @@ use Lucinda\MVC\Service\ViewDetector;
 use Lucinda\MVC\XmlTags\ResolverInfo;
 
 /**
- * Implements STDOUT front controller MVC functionality, integrating all API components as a whole.
+ * Implements STDOUT front controller MVC functionality, integrating all API
+ * components as a whole.
  */
 class FrontController implements Runnable
 {
+    /**
+     * Path to the root XML configuration document
+     */
     protected string $documentDescriptor;
+    /**
+     * Facet instances available for constructor dependency injection
+     */
     protected FacetRegistry $facetRegistry;
+    /**
+     * Constructor injector backed by the retained facet registry
+     */
     protected ReflectionInjector $reflectionInjector;
+    /**
+     * Listener registrations grouped by application lifecycle stage
+     */
     protected EventScheduler $eventScheduler;
 
     /**
      * Starts API front controller, setting up necessary variables
      *
-     * @param Attributes $attributes
-     * @param string     $documentDescriptor
+     * @param string $documentDescriptor Path to the root XML configuration
+     * document
+     * @param EventScheduler $eventScheduler Listener registrations grouped by
+     * application lifecycle stage
      */
     public function __construct(
         string $documentDescriptor,
         EventScheduler $eventScheduler
-    )
-    {
+    ) {
         // saves arguments
         $this->documentDescriptor = $documentDescriptor;
         $this->facetRegistry = new FacetRegistry();
-        $this->reflectionInjector = new ReflectionInjector($this->facetRegistry);
+        $this->reflectionInjector = new ReflectionInjector(
+            $this->facetRegistry
+        );
         $this->eventScheduler = $eventScheduler;
     }
 
     /**
-     * Performs all steps required to convert request to response in procedural mode, while delegating to subcomponents,
-     * to maximize performance
+     * Performs all steps required to convert request to response in procedural
+     * mode, while delegating to subcomponents, to maximize performance
      */
     public function run(): void
     {
@@ -76,17 +92,29 @@ class FrontController implements Runnable
             $this->runEvents(EventType::REQUEST);
 
             // determine response format
-            $responseInfoDetector = new ResolverInfoDetector($application, $requestValidator);
+            $responseInfoDetector = new ResolverInfoDetector(
+                $application,
+                $requestValidator
+            );
             $response = new Console();
 
             // locates and runs page controller and sets up view
             $filledView = $this->runController($application, $requestValidator);
-            $viewDetector = new ViewDetector($application, $requestValidator, $filledView);
+            $viewDetector = new ViewDetector(
+                $application,
+                $requestValidator,
+                $filledView
+            );
             $view = $viewDetector->getView();
 
-            // resolves view into response body, unless output stream has been written to already
+            // resolves view into response body, unless output stream has been
+            // written to already
             if ($view !== null) {
-                $this->runViewResolver($responseInfoDetector->getResolver(), $response, $view);
+                $this->runViewResolver(
+                    $responseInfoDetector->getResolver(),
+                    $response,
+                    $view
+                );
             }
 
             // execute events for RESPONSE
@@ -95,7 +123,7 @@ class FrontController implements Runnable
             // commits response to caller
             $response->run();
 
-            // execute events for END            
+            // execute events for END
             $this->runEvents(EventType::END);
         } catch (TerminationException $e) {
             $e->getResponse()->run();
@@ -105,18 +133,20 @@ class FrontController implements Runnable
     /**
      * Executes all event listeners set to be run before any handling of request
      *
-     * @return void
+     * @return void No return value
+     * @param EventType $eventType Lifecycle stage whose registered listeners
+     * are selected
      */
     protected function runEvents(EventType $eventType): void
     {
-        $eventsToRun = $this->eventScheduler->get($eventType);      
+        $eventsToRun = $this->eventScheduler->get($eventType);
         foreach ($eventsToRun as $className) {
             $object = $this->reflectionInjector->create($className);
             if ($object instanceof Faceted) {
                 $this->facetRegistry->put($object->run());
-            } else if ($object instanceof MultiFaceted) {
+            } elseif ($object instanceof MultiFaceted) {
                 $facets = $object->run();
-                foreach ($facets as $id=>$facet) {
+                foreach ($facets as $id => $facet) {
                     $this->facetRegistry->putAs($id, $facet);
                 }
             } else {
@@ -127,8 +157,9 @@ class FrontController implements Runnable
 
     /**
      * Executes all response listeners that in turn transform the response
-     * 
-     * @param Console $response
+     *
+     * @param Console $response Response whose status, headers or body are being
+     * inspected or changed
      */
     protected function runResponseTransformers(Console $response): void
     {
@@ -144,16 +175,21 @@ class FrontController implements Runnable
     /**
      * Detects and executes page controller, if any
      *
-     * @param Application $application
-     * @param ValidatedRequest $validatedRequest
-     * @return ?View
+     * @param Application $application Parsed application configuration used to
+     * select routes and resolvers
+     * @param ValidatedRequest $validatedRequest Validated route and response
+     * format for this request
+     * @return ?View Resolved run controller produced by this front controller
      */
     protected function runController(
         Application $application,
         ValidatedRequest $validatedRequest
-    ): ?View
-    {
-        if ($className  = $application->getRoutes($validatedRequest->getRoute())->getController()) {
+    ): ?View {
+        if (
+            $className  = $application->getRoutes(
+                $validatedRequest->getRoute()
+            )->getController()
+        ) {
             $object = $this->reflectionInjector->create($className);
             if ($object instanceof ViewAware) {
                 return $object->run();
@@ -165,19 +201,24 @@ class FrontController implements Runnable
     }
 
     /**
-     * Detects resolver to compile view into response body, if not already written
+     * Detects resolver to compile view into response body, if not already
+     * written
      *
-     * @param ResolverInfo $resolverInfo
-     * @param Console $response
-     * @param View $view
-     * @return void
+     * @param ResolverInfo $resolverInfo Configured resolver class and output
+     * options for the selected format
+     * @param Console $response Response whose status, headers or body are being
+     * inspected or changed
+     * @param View $view View data and optional template selected for rendering
+     * @return void No return value
      */
     protected function runViewResolver(
         ResolverInfo $resolverInfo,
         Console $response,
         View $view
     ): void {
-        $resolver = $this->reflectionInjector->create($resolverInfo->getViewResolver());
+        $resolver = $this->reflectionInjector->create(
+            $resolverInfo->getViewResolver()
+        );
         $response->resolve($view, $resolver);
     }
 }

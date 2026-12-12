@@ -1,4 +1,5 @@
 <?php
+
 namespace Test\Lucinda\ConsoleSTDOUT;
 
 use Lucinda\ConsoleSTDOUT\Request;
@@ -41,9 +42,15 @@ class RequestTest
         $request = $this->createRequest(["index.php", "test", "alpha", "beta"]);
 
         return [
-            (new Arrays($request->parameters()))->assertEquals(["alpha", "beta"]),
-            (new Strings((string) $request->parameters(0)))->assertEquals("alpha"),
-            (new Strings((string) $request->parameters(1)))->assertEquals("beta"),
+            (new Arrays(
+                $request->parameters()
+            ))->assertEquals(["alpha", "beta"]),
+            (new Strings(
+                (string) $request->parameters(0)
+            ))->assertEquals("alpha"),
+            (new Strings(
+                (string) $request->parameters(1)
+            ))->assertEquals("beta"),
             (new Booleans(is_null($request->parameters(2))))->assertTrue()
         ];
     }
@@ -52,7 +59,9 @@ class RequestTest
     {
         $request = $this->createRequest(["index.php", "test"]);
 
-        return (new Strings($request->getOperatingSystem()))->assertEquals(php_uname("s"));
+        return (new Strings(
+            $request->getOperatingSystem()
+        ))->assertEquals(php_uname("s"));
     }
 
     public function getUserInfo(): array
@@ -61,8 +70,12 @@ class RequestTest
         $request = new Request();
 
         return [
-            (new Objects($request->getUserInfo()))->assertInstanceOf(UserInfo::class),
-            (new Strings($request->getUserInfo()->getName()))->assertEquals($this->getExpectedUserName($_SERVER))
+            (new Objects(
+                $request->getUserInfo()
+            ))->assertInstanceOf(UserInfo::class),
+            (new Strings(
+                $request->getUserInfo()->getName()
+            ))->assertEquals($this->getExpectedUserName($_SERVER))
         ];
     }
 

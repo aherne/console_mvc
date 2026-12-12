@@ -2,33 +2,48 @@
 
 namespace Lucinda\ConsoleSTDOUT;
 
-use Lucinda\MVC\ConfigurationException;
+use Lucinda\MVC\Exceptions\ConfigurationException;
 use Lucinda\ConsoleSTDOUT\Request\UserInfo;
 use Lucinda\MVC\Facet;
 
 /**
- * Detects information about request from $_SERVER (mainly). Once detected, parameters are immutable.
+ * Detects information about request from $_SERVER (mainly). Once detected,
+ * parameters are immutable.
  */
 class Request implements Facet
 {
+    /**
+     * Configured route used to dispatch this request
+     */
     private string $route;
     /**
+     * Command-line parameters after removal of the script and route arguments
+     *
      * @var string[]
      */
     private array $parameters = array();
+    /**
+     * Operating-system family used to interpret request metadata
+     */
     private string $operatingSystem;
+    /**
+     * Account and authentication-stage information loaded by persistence
+     */
     private UserInfo $userInfo;
 
     /**
      * Detects all aspects of a request.
      *
-     * @throws ConfigurationException
+     * @throws ConfigurationException If required settings or dependencies are
+     * missing or invalid
      */
     public function __construct()
     {
         $server = $_SERVER;
         if (!isset($server["argv"])) {
-            throw new ConfigurationException("API requires being called from console!");
+            throw new ConfigurationException(
+                "API requires being called from console!"
+            );
         }
 
         $this->setRoute($server);
@@ -40,7 +55,8 @@ class Request implements Facet
     /**
      * Sets route requested from console
      *
-     * @param array<string,mixed> $server
+     * @param array<string, mixed> $server Server metadata or configuration
+     * supplied to this operation
      */
     private function setRoute(array $server): void
     {
@@ -50,7 +66,7 @@ class Request implements Facet
     /**
      * Gets route requested from console
      *
-     * @return string
+     * @return string Configured route used to dispatch this request
      */
     public function getRoute(): string
     {
@@ -60,12 +76,13 @@ class Request implements Facet
     /**
      * Sets parameters sent by client from console
      *
-     * @param array<string,mixed> $server
+     * @param array<string, mixed> $server Server metadata or configuration
+     * supplied to this operation
      */
     private function setParameters(array $server): void
     {
-        foreach ($server["argv"] as $i=>$value) {
-            if ($i>1) {
+        foreach ($server["argv"] as $i => $value) {
+            if ($i > 1) {
                 $this->parameters[] = $value;
             }
         }
@@ -74,10 +91,12 @@ class Request implements Facet
     /**
      * Gets request parameters detected by optional position
      *
-     * @param  integer $index
-     * @return string[]|string|null
+     * @param integer $index Zero-based position in the remaining command-line
+     * parameters
+     * @return string[]|string | null Command-line parameters after removal of
+     * the script and route arguments
      */
-    public function parameters(int $index=-1)
+    public function parameters(int $index = -1)
     {
         if ($index == -1) {
             return $this->parameters;
@@ -97,7 +116,7 @@ class Request implements Facet
     /**
      * Gets operating system name API is running into
      *
-     * @return string
+     * @return string Operating-system family used to interpret request metadata
      */
     public function getOperatingSystem(): string
     {
@@ -107,7 +126,8 @@ class Request implements Facet
     /**
      * Sets info about user running API from terminal/shell
      *
-     * @param array<string,mixed> $server
+     * @param array<string, mixed> $server Server metadata or configuration
+     * supplied to this operation
      */
     private function setUserInfo(array $server): void
     {
@@ -117,7 +137,8 @@ class Request implements Facet
     /**
      * Gets info about user running API from terminal/shell
      *
-     * @return UserInfo
+     * @return UserInfo Account and authentication-stage information loaded by
+     * persistence
      */
     public function getUserInfo(): UserInfo
     {
@@ -127,7 +148,7 @@ class Request implements Facet
     /**
      * Gets input stream contents.
      *
-     * @return string
+     * @return string Input stream used to read console request data
      */
     public function getInputStream(): string
     {

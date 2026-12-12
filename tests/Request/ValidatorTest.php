@@ -1,4 +1,5 @@
 <?php
+
 namespace Test\Lucinda\ConsoleSTDOUT\Request;
 
 use Lucinda\ConsoleSTDOUT\Application;
@@ -13,7 +14,9 @@ class ValidatorTest
         $_SERVER["argv"] = $argv;
 
         return new Validator(
-            new Application(__DIR__."/../fixtures/validator.xml"),
+            new Application(
+                dirname(__DIR__, 2) . '/tests_config/fixtures/validator.xml'
+            ),
             new Request()
         );
     }
@@ -21,16 +24,24 @@ class ValidatorTest
     public function getRoute(): array
     {
         return [
-            (new Strings($this->createValidator(["index.php"])->getRoute()))->assertEquals("index"),
-            (new Strings($this->createValidator(["index.php", "test"])->getRoute()))->assertEquals("test")
+            (new Strings(
+                $this->createValidator(["index.php"])->getRoute()
+            ))->assertEquals("index"),
+            (new Strings(
+                $this->createValidator(["index.php", "test"])->getRoute()
+            ))->assertEquals("test")
         ];
     }
 
     public function getFormat(): array
     {
         return [
-            (new Strings($this->createValidator(["index.php"])->getFormat()))->assertEquals("txt"),
-            (new Strings($this->createValidator(["index.php", "test"])->getFormat()))->assertEquals("json")
+            (new Strings(
+                $this->createValidator(["index.php"])->getFormat()
+            ))->assertEquals("txt"),
+            (new Strings(
+                $this->createValidator(["index.php", "test"])->getFormat()
+            ))->assertEquals("json")
         ];
     }
 }

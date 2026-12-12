@@ -1,21 +1,21 @@
-# Console MVC API
+# Lucinda Console MVC
 
-`lucinda/console-mvc` is a small integration package for running Lucinda MVC applications from the command line and writing the resolved response to STDOUT.
+Lucinda Console MVC runs XML-routed commands and writes their resolved responses
+to STDOUT. It builds on Lucinda Abstract MVC with console request detection,
+route validation and a front controller.
 
-It sits on top of [`lucinda/abstract_mvc`](https://github.com/aherne/abstract_mvc) and adds console-specific request detection, route/format validation, and a front controller that wires the request lifecycle together.
+Its goals are to:
 
-## Suggested Structure
+- use explicit application, request and response stages for CLI commands;
+- expose command arguments and validated routing state as typed facets;
+- let controllers return views while resolvers choose the output format.
 
-For this package type, the README works better when organized around integration flow instead of a full class dump:
+## Basic input and output
 
-1. package purpose
-2. installation
-3. request lifecycle
-4. XML configuration
-5. integration example
-6. main runtime contracts
-7. exceptions and constraints
-8. testing
+![Console MVC lifecycle.](docs/diagrams/readme-flow.svg)
+
+The front controller reads command arguments and XML routes, runs the MVC
+lifecycle, resolves a view and emits the console response.
 
 ## Installation
 
@@ -37,7 +37,7 @@ The package currently exposes these runtime entry points:
 - `Lucinda\ConsoleSTDOUT\Application`: thin extension of the base MVC application parser.
 - `Lucinda\ConsoleSTDOUT\Request`: reads the console route, extra arguments, OS, current user, and `php://input`.
 - `Lucinda\ConsoleSTDOUT\Request\Validator`: validates the route and output format against XML configuration.
-- `Lucinda\ConsoleSTDOUT\RouteNotFoundException`: thrown when the requested route does not exist.
+- `Lucinda\ConsoleSTDOUT\Exceptions\RouteNotFoundException`: thrown when the requested route does not exist.
 
 ## Request Lifecycle
 
@@ -56,7 +56,8 @@ The package currently exposes these runtime entry points:
 11. writes the response to STDOUT
 12. runs `END` listeners
 
-If a `Lucinda\MVC\TerminationException` is thrown anywhere in the flow, its embedded response is rendered immediately.
+If a `Lucinda\MVC\Exceptions\TerminationException` is thrown anywhere in the
+flow, its embedded response is rendered immediately.
 
 ## Configuration
 
@@ -66,7 +67,8 @@ The constructor expects the path to an XML entry file:
 new FrontController($xmlPath, $eventScheduler);
 ```
 
-That entry file should reference the same three MVC sections exercised by the test fixtures:
+That entry file should reference the same three MVC sections exercised by the
+test fixtures:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -80,7 +82,8 @@ That entry file should reference the same three MVC sections exercised by the te
 
 ### Application
 
-`application.xml` defines the defaults used during validation and view lookup. The active tests use:
+`application.xml` defines the defaults used during validation and view lookup.
+The active tests use:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -89,7 +92,7 @@ That entry file should reference the same three MVC sections exercised by the te
   <application
     default_format="txt"
     default_route="index"
-    views_folder="tests/fixtures/views"
+    views_folder="app/views"
     views_extension="txt"
     version="1.0.0"
   />
@@ -116,11 +119,13 @@ Resolvers map an output format to a view resolver class:
 </xml>
 ```
 
-The resolved class is instantiated through dependency injection and used to convert a `Lucinda\MVC\Response\View` into the response body.
+The resolved class is instantiated through dependency injection and used to
+convert a `Lucinda\MVC\Response\View` into the response body.
 
 ### Routes
 
-Routes map CLI route names to controllers, views, and optional per-route formats:
+Routes map CLI route names to controllers, views, and optional per-route
+formats:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -140,11 +145,12 @@ Current validation rules:
 - extra CLI arguments start at `$_SERVER["argv"][2]`
 - an empty route falls back to `default_route`
 - an unknown route throws `RouteNotFoundException`
-- an unknown format throws `Lucinda\MVC\ConfigurationException`
+- an unknown format throws `Lucinda\MVC\Exceptions\ConfigurationException`
 
 ## Integration Example
 
-This example matches the current constructor and event binding approach used by the repository’s runnable fixture:
+This example matches the current constructor and event binding approach used by
+the repository’s runnable fixture:
 
 ```php
 <?php
@@ -192,7 +198,8 @@ In that command:
 - `getUserInfo(): Lucinda\ConsoleSTDOUT\Request\UserInfo`
 - `getInputStream(): string`
 
-`parameters()` returns all CLI parameters when called without an index, or a single parameter by position when an index is provided.
+`parameters()` returns all CLI parameters when called without an index, or a
+single parameter by position when an index is provided.
 
 ### `Request\UserInfo`
 
@@ -219,10 +226,10 @@ The front controller works with contracts from `lucinda/abstract_mvc`:
 
 ## Exceptions And Constraints
 
-- `Request` throws `Lucinda\MVC\ConfigurationException` if the process was not started from a CLI context with `$_SERVER["argv"]`
+- `Request` throws `Lucinda\MVC\Exceptions\ConfigurationException` if the process was not started from a CLI context with `$_SERVER["argv"]`
 - `Request\Validator` throws `RouteNotFoundException` when the route is missing from `<routes>`
-- `Request\Validator` throws `Lucinda\MVC\ConfigurationException` when the resolved format is missing from `<resolvers>`
-- `FrontController` catches `Lucinda\MVC\TerminationException` and renders its response directly
+- `Request\Validator` throws `Lucinda\MVC\Exceptions\ConfigurationException` when the resolved format is missing from `<resolvers>`
+- `FrontController` catches `Lucinda\MVC\Exceptions\TerminationException` and renders its response directly
 
 Practical constraints from the current implementation:
 
@@ -246,3 +253,10 @@ The active test suite covers:
 - route-not-found behavior
 - front controller lifecycle and event ordering
 
+## Test layout
+
+`tests/` mirrors `src/` and contains test classes without docblocks. Documented
+helpers and shared bases live in `tests_support/`. Their Composer namespace is
+`Test\Lucinda\ConsoleSTDOUT\Support`. Static fixtures and runner configuration
+live in `tests_config/`. Except for `test.php`, keep test assets and generated
+output in these three folders.
