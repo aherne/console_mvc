@@ -4,6 +4,9 @@ Lucinda Console MVC runs XML-routed commands and writes their resolved responses
 to STDOUT. It builds on Lucinda Abstract MVC with console request detection,
 route validation and a front controller.
 
+[Lifecycle](#request-lifecycle) · [Configuration](#configuration) ·
+[Hydrated facets](#hydrated-facets) · [Testing](#testing)
+
 Its goals are to:
 
 - use explicit application, request and response stages for CLI commands;
@@ -58,6 +61,31 @@ The package currently exposes these runtime entry points:
 
 If a `Lucinda\MVC\Exceptions\TerminationException` is thrown anywhere in the
 flow, its embedded response is rendered immediately.
+
+## Hydrated facets
+
+Use `addFacet(Facet $facet): void` to register an application dependency that
+has already been constructed and hydrated. Its class must implement
+`Lucinda\MVC\Facet`. The front controller retains the same instance and makes
+it available to constructor injection under its concrete class name.
+
+Register facets before calling `run()`. They are available from the `START`
+phase onward to listeners, controllers and view resolvers.
+
+```php
+$frontController = new FrontController($xmlPath, $eventScheduler);
+$frontController->addFacet($configuration);
+$frontController->run();
+```
+
+For example, an already hydrated application configuration implementing `Facet`
+can be registered once and injected into every consumer of its concrete type.
+
+Registration returns no value and does not clone, construct or parse the facet.
+Registering a concrete type twice throws
+`Lucinda\MVC\Exceptions\FacetException` and preserves the original instance.
+Framework-created facets retain their normal lifecycle; use application-specific
+types for dependencies supplied during startup.
 
 ## Configuration
 

@@ -6,7 +6,9 @@ use Lucinda\MVC\Runnable;
 use Lucinda\MVC\Response\View;
 use Lucinda\MVC\EventScheduler;
 use Lucinda\MVC\EventType;
+use Lucinda\MVC\Facet;
 use Lucinda\MVC\FacetRegistry;
+use Lucinda\MVC\Exceptions\FacetException;
 use Lucinda\MVC\ReflectionInjector;
 use Lucinda\MVC\Exceptions\TerminationException;
 use Lucinda\ConsoleSTDOUT\Request\Validator as ValidatedRequest;
@@ -61,6 +63,22 @@ class FrontController implements Runnable
             $this->facetRegistry
         );
         $this->eventScheduler = $eventScheduler;
+    }
+
+    /**
+     * Registers an already hydrated application facet for constructor injection
+     *
+     * The registry retains the original instance under its concrete class name.
+     * Register before run() so START listeners can receive the dependency.
+     * An existing registration cannot be replaced.
+     *
+     * @param Facet $facet Existing application dependency shared by this flow
+     * @return void
+     * @throws FacetException If the concrete facet type is already registered
+     */
+    public function addFacet(Facet $facet): void
+    {
+        $this->facetRegistry->put($facet);
     }
 
     /**
